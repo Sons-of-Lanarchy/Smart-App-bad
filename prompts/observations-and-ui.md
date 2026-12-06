@@ -36,6 +36,7 @@ UI, on `index.html` only:
 - Semantic HTML, visible labels, text and numbers not conveyed by color alone, readable body text, usable on a phone width. Static CSS in the page. No component library and no external stylesheet.
 - Leave the sign-in and health-check links for the signed-out view. Leave sign-out working.
 - Comment each new function in plain language: what it requests, which field it reads, and what the student should see.
+- ADD in the IPS and SHEL QR code 
 
 Also return:
 
