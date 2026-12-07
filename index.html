@@ -3,320 +3,320 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My summary | SMART Patient App</title>
+  <title>Specialist handoff | SMART Patient App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; line-height: 1.45; padding: 0 1rem; }
-    section { margin-top: 1.5rem; }
-    h2 { font-size: 1.1rem; margin-bottom: 0.3rem; }
-    ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
+    body { font-family: system-ui, sans-serif; background: #f3f6f8; color: #17262f; margin: 0; line-height: 1.5; }
+    main { max-width: 68rem; margin: 2rem auto; padding: 0 1rem; }
+    h1, h2, p { margin: 0 0 .75rem; }
+    h2 { font-size: 1.2rem; }
+    a { color: #005d61; }
+    #handoff { display: grid; gap: 1rem; align-items: start; }
+    #patient, .card { background: white; border: 1px solid #bfcdd4; border-radius: .75rem; padding: 1.25rem; }
+    #patient, #output { margin-bottom: 1rem; }
+    #patient p, #preview-identity { overflow-wrap: anywhere; }
+    fieldset { border: 0; padding: 0; margin: 0 0 1rem; min-width: 0; }
+    legend { padding: 0; margin-bottom: .5rem; font-weight: 600; }
+    .choice { display: flex; align-items: baseline; gap: .55rem; padding: .65rem; margin-bottom: .35rem; border: 1px solid #c5cfd4; border-radius: .4rem; color: #495762; }
+    .choice:has(input:checked) { background: #e8f4f3; border-color: #00716e; color: #17262f; }
+    input { accent-color: #00615f; }
+    .selection { font-size: .85rem; margin-left: auto; text-align: right; }
     button, textarea { font: inherit; }
-    textarea { width: 100%; min-height: 6rem; }
+    button { padding: .5rem .9rem; background: #00615f; color: white; border: 1px solid transparent; border-radius: .35rem; }
+    button:disabled { background: #e0e5e8; color: #46535d; }
+    dl { margin: 0; }
+    dl div { padding: .55rem 0; border-top: 1px solid #d9e1e5; }
+    dt { font-weight: 600; }
+    dd { margin: 0; overflow-wrap: anywhere; }
+    .muted { color: #495762; }
     .error { color: #8a1f1f; }
-    .muted { color: #444; }
-    #qr { display: none; margin-top: 0.75rem; }
+    #output { margin-top: 1rem; }
+    .share-result { display: flex; align-items: start; gap: 1rem; flex-wrap: wrap; }
+    .copy-area { flex: 1 1 15rem; min-width: 0; }
+    textarea { display: block; box-sizing: border-box; width: 100%; min-height: 5rem; margin: .25rem 0 .5rem; overflow-wrap: anywhere; }
+    #qr { background: white; padding: 1rem; max-width: 100%; box-sizing: border-box; }
+    #qr img, #qr canvas { max-width: 100%; height: auto; }
+    @media (min-width: 44rem) { #handoff { grid-template-columns: 1fr 1fr; } }
   </style>
 </head>
 <body>
   <main>
-    <h1>My summary</h1>
-
-    <section id="signed-out">
-      <p>Sign in as the patient. This app builds an International Patient Summary from your sandbox record, then a SMART Health Link you can scan.</p>
+    <h1>Specialist handoff</h1>
+    <p id="opening" role="status">Checking sign-in…</p>
+    <section id="signed-out" hidden>
+      <p>Sign in as the patient to prepare an International Patient Summary for cardiology.</p>
       <ul>
         <li><a href="./launch.html">Sign in</a></li>
         <li><a href="./health.html">Health check</a></li>
       </ul>
     </section>
+    <p id="sign-in-error" class="error" role="alert"></p>
 
     <section id="record" hidden>
-      <h2>Patient</h2>
-      <p id="identity"></p>
+      <section id="patient" aria-labelledby="patient-heading">
+        <h2 id="patient-heading">Patient</h2>
+        <p id="identity"></p>
+      </section>
 
-      <h2>Problems</h2>
-      <ul id="problems"></ul>
-      <h2>Allergies</h2>
-      <ul id="allergies"></ul>
-      <h2>Medications</h2>
-      <ul id="medications"></ul>
-      <h2>Immunizations</h2>
-      <ul id="immunizations"></ul>
-      <h2>Results</h2>
-      <ul id="results"></ul>
+      <div id="handoff">
+        <section class="card" aria-labelledby="composer-heading">
+          <h2 id="composer-heading">Choose what to share</h2>
+          <p>Cardiology asked for recent blood pressure and cholesterol. Your name and date of birth identify the summary.</p>
+          <fieldset id="choices">
+            <legend>Measurements</legend>
+            <label class="choice"><input type="checkbox" value="8302-2"> Height <span class="selection" aria-hidden="true"></span></label>
+            <label class="choice"><input type="checkbox" value="85354-9" checked> Blood pressure <span class="selection" aria-hidden="true"></span></label>
+            <label class="choice"><input type="checkbox" value="2085-9" checked> HDL <span class="selection" aria-hidden="true"></span></label>
+            <label class="choice"><input type="checkbox" value="13457-7" checked> LDL <span class="selection" aria-hidden="true"></span></label>
+          </fieldset>
+          <p id="observation-status" class="muted" role="status"></p>
+          <p id="share-reason" class="muted" role="status"></p>
+          <button id="share" type="button" aria-describedby="share-reason" disabled>Make SHEL</button>
+        </section>
 
-      <section>
-        <h2>SMART Health Link</h2>
-        <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
-        <p><button id="share" type="button">Create health link</button></p>
-        <p id="share-status" class="muted"></p>
-        <textarea id="share-link" hidden readonly></textarea>
-        <p id="qr" aria-label="QR code for the SMART Health Link"></p>
+        <article class="card" aria-labelledby="preview-heading">
+          <h2 id="preview-heading">International Patient Summary</h2>
+          <p id="preview-identity"></p>
+          <p id="preview-empty" hidden>No measurements selected.</p>
+          <dl id="preview-results"></dl>
+        </article>
+      </div>
+
+      <p id="share-status" role="status"></p>
+      <section id="output" class="card" aria-labelledby="output-heading" hidden>
+        <h2 id="output-heading">Demo SMART Health Link</h2>
+        <p>Anyone with this link or QR code can read the selected summary. Share it only with your intended recipient.</p>
+        <div class="share-result">
+          <div class="copy-area">
+            <label for="share-link">Demo link</label>
+            <textarea id="share-link" readonly spellcheck="false"></textarea>
+            <button id="copy" type="button">Copy link</button>
+          </div>
+          <div id="qr" role="img" aria-label="QR code for the demo SMART Health Link"></div>
+        </div>
       </section>
 
       <p><a href="./" id="sign-out">Sign out</a></p>
     </section>
-
-    <p id="error" class="error" hidden></p>
   </main>
   <script>
-    var params = new URLSearchParams(location.search);
-    var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
-    var summary = null;
+    const params = new URLSearchParams(location.search);
+    const cameBackFromAuth = ["code", "error", "state"].some(key => params.has(key));
+    const elements = Object.fromEntries(Array.from(document.querySelectorAll("[id]"), node => [node.id, node]));
+    const choices = Array.from(elements.choices.querySelectorAll("input"));
+    const labels = {
+      "8302-2": "Height",
+      "85354-9": "Blood pressure",
+      "2085-9": "HDL",
+      "13457-7": "LDL"
+    };
+    const systolicCode = "8480-6";
+    const diastolicCode = "8462-4";
+    const missing = "Not recorded";
+    let identity;
+    let measurements = {};
+    let readState = "loading";
+    let snapshot;
 
-    FHIR.oauth2.ready()
-      .then(loadSummary)
-      .then(showSummary)
-      .catch(function (error) {
-        if (cameBackFromAuth) showError(error);
-      });
+    // Keep the SMART sign-in flow and show a plain-language message if it fails.
+    FHIR.oauth2.ready().then(loadHandoff).catch(() => {
+      elements.opening.hidden = true;
+      elements["signed-out"].hidden = false;
+      if (cameBackFromAuth) {
+        elements["sign-in-error"].textContent = "We couldn't open your patient record. Please sign in again.";
+      }
+    });
 
-    document.getElementById("sign-out").addEventListener("click", function (event) {
+    // Clear the SMART session when the patient signs out.
+    elements["sign-out"].addEventListener("click", event => {
       event.preventDefault();
       sessionStorage.clear();
       location.href = "./";
     });
 
-    document.getElementById("share").addEventListener("click", function () {
-      createHealthLink(summary).catch(function (error) {
-        document.getElementById("share-status").textContent = error.message || String(error);
-      });
-    });
+    elements.choices.addEventListener("change", renderSelection);
+    elements.share.addEventListener("click", makeHealthLink);
+    elements.copy.addEventListener("click", copyHealthLink);
 
-    // The sandbox does not implement Patient/$summary. These reads are the
-    // sections of an International Patient Summary, scoped to the signed-in patient.
-    function loadSummary(client) {
-      var id = client.patient.id;
-      return Promise.all([
-        client.patient.read(),
-        search(client, "Condition", id),
-        search(client, "AllergyIntolerance", id),
-        search(client, "MedicationRequest", id),
-        search(client, "Immunization", id),
-        search(client, "Observation", id)
-      ]).then(function (rows) {
-        summary = {
-          patient: rows[0],
-          problems: rows[1],
-          allergies: rows[2],
-          medications: rows[3],
-          immunizations: rows[4],
-          results: rows[5]
-        };
-        return summary;
-      });
-    }
-
-    function search(client, type, patientId) {
-      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
-        .then(function (bundle) {
-          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
-        })
-        .catch(function () { return []; });
-    }
-
-    function showSummary(data) {
-      document.getElementById("signed-out").hidden = true;
-      document.getElementById("record").hidden = false;
-      var patient = data.patient;
-      document.getElementById("identity").textContent = [
-        formatName(patient),
-        patient.gender || "gender not recorded",
-        patient.birthDate || "birth date not recorded",
-        formatAge(patient.birthDate)
-      ].join(" · ");
-      fillList("problems", data.problems, function (item) { return codeText(item.code); });
-      fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
-      fillList("medications", data.medications, medicationName);
-      fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
-      fillList("results", data.results, resultLine);
-    }
-
-    function fillList(id, items, label) {
-      var list = document.getElementById(id);
-      list.textContent = "";
-      if (!items.length) {
-        var empty = document.createElement("li");
-        empty.textContent = "None recorded";
-        list.appendChild(empty);
-        return;
-      }
-      items.forEach(function (item) {
-        var li = document.createElement("li");
-        li.textContent = label(item) || "Unnamed";
-        list.appendChild(li);
-      });
-    }
-
-    // SMART Health Link: encrypt the IPS, host it on the public SHL demo API,
-    // then put that short manifest URL in the link. Spec:
-    // https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html
-    async function createHealthLink(data) {
-      var status = document.getElementById("share-status");
-      status.textContent = "Encrypting the summary…";
-      var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
-      var bundle = ipsBundle(data);
-      var keyBytes = crypto.getRandomValues(new Uint8Array(32));
-      var key = base64url(keyBytes);
-      var token = await new jose.CompactEncrypt(new TextEncoder().encode(JSON.stringify(bundle)))
-        .setProtectedHeader({ alg: "dir", enc: "A256GCM", cty: "application/fhir+json" })
-        .encrypt(keyBytes);
-
-      status.textContent = "Hosting the encrypted file…";
-      var created = await fetch("https://api.vaxx.link/api/shl", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: "{}"
-      });
-      if (!created.ok) throw new Error("Could not create a health link (" + created.status + ").");
-      var shl = await created.json();
-      var uploaded = await fetch("https://api.vaxx.link/api/shl/" + encodeURIComponent(shl.id) + "/file", {
-        method: "POST",
-        headers: {
-          "content-type": "application/fhir+json",
-          authorization: "Bearer " + shl.managementToken
-        },
-        body: token
-      });
-      if (!uploaded.ok) throw new Error("Could not host the encrypted summary (" + uploaded.status + ").");
-
-      var payload = {
-        url: "https://api.vaxx.link/api/shl/" + shl.id,
-        key: key,
-        label: "International Patient Summary"
+    // Show patient identity first, then look up the requested observations.
+    async function loadHandoff(client) {
+      const patient = await client.patient.read();
+      identity = {
+        name: formatName(patient),
+        birthDate: /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(patient.birthDate) ? patient.birthDate : missing
       };
-      var shlink = "shlink:/" + base64url(JSON.stringify(payload));
-      var viewer = "https://viewer.tcpdev.org/shlink.html#" + shlink;
+      const identityLine = identity.name + " · Date of birth: " + identity.birthDate;
+      elements.identity.textContent = identityLine;
+      elements["preview-identity"].textContent = identityLine;
+      elements.opening.hidden = true;
+      elements.record.hidden = false;
+      elements["observation-status"].textContent = "Loading measurements…";
+      renderSelection();
 
-      var box = document.getElementById("share-link");
-      box.hidden = false;
-      box.value = viewer;
-      await drawQr(viewer);
-      status.textContent = "Scan this code, or copy the link.";
-    }
-
-    function drawQr(text) {
-      var holder = document.getElementById("qr");
-      holder.style.display = "block";
-      holder.textContent = "";
-      new QRCode(holder, {
-        text: text,
-        width: 240,
-        height: 240,
-        correctLevel: QRCode.CorrectLevel.L
-      });
-    }
-
-    function ipsBundle(data) {
-      var patient = data.patient;
-      var entries = [entry(patient)];
-      var problems = data.problems.map(entry);
-      var allergies = data.allergies.map(entry);
-      var medications = data.medications.map(entry);
-      var immunizations = data.immunizations.map(entry);
-      var results = data.results.map(entry);
-      entries = entries.concat(problems, allergies, medications, immunizations, results);
-
-      var composition = {
-        resourceType: "Composition",
-        status: "final",
-        type: loinc("60591-5", "Patient summary Document"),
-        subject: { reference: "urn:uuid:" + patient.id },
-        date: new Date().toISOString(),
-        title: "International Patient Summary",
-        author: [{ display: "SMART Patient App" }],
-        section: [
-          section("Problems", "11450-4", problems),
-          section("Allergies and intolerances", "48765-2", allergies),
-          section("Medications", "10160-0", medications),
-          section("Immunizations", "11369-6", immunizations),
-          section("Results", "30954-2", results)
-        ]
-      };
-      entries.unshift(entry(composition));
-
-      return {
-        resourceType: "Bundle",
-        type: "document",
-        timestamp: new Date().toISOString(),
-        entry: entries
-      };
-    }
-
-    function entry(resource) {
-      if (!resource.id) resource.id = crypto.randomUUID();
-      return { fullUrl: "urn:uuid:" + resource.id, resource: resource };
-    }
-
-    function section(title, code, entries) {
-      var section = { title: title, code: loinc(code, title) };
-      if (entries.length) {
-        section.entry = entries.map(function (item) { return { reference: item.fullUrl }; });
-      } else {
-        section.emptyReason = { text: "No information available" };
+      try {
+        const codes = [...Object.keys(labels), systolicCode, diastolicCode];
+        const query = new URLSearchParams({
+          code: codes.map(code => "http://loinc.org|" + code).join(",")
+        });
+        const observations = await client.patient.request("Observation?" + query, { pageLimit: 0, flat: true });
+        if (!Array.isArray(observations)) throw new Error("Expected an Observation search result.");
+        measurements = latestMeasurements(observations);
+        readState = "ready";
+        elements["observation-status"].textContent = observations.length
+          ? ""
+          : "No matching measurements were found in your record.";
+      } catch {
+        readState = "failed";
+        elements["observation-status"].classList.add("error");
+        elements["observation-status"].textContent = "We couldn't load your measurements. Sign out and sign in again to retry.";
       }
-      return section;
+      renderSelection();
     }
 
-    function loinc(code, display) {
-      return { coding: [{ system: "http://loinc.org", code: code, display: display }] };
-    }
-
-    function codeText(codeable) {
-      if (!codeable) return "";
-      if (codeable.text) return codeable.text;
-      var coding = (codeable.coding || [])[0];
-      return (coding && (coding.display || coding.code)) || "";
-    }
-
-    function medicationName(resource) {
-      return codeText(resource.medicationCodeableConcept)
-        || (resource.medicationReference && resource.medicationReference.display)
-        || "Medication";
-    }
-
-    function resultLine(resource) {
-      var name = codeText(resource.code) || "Result";
-      var quantity = resource.valueQuantity;
-      if (quantity && quantity.value != null) {
-        return name + ": " + quantity.value + (quantity.unit ? " " + quantity.unit : "");
-      }
-      if (resource.valueString) return name + ": " + resource.valueString;
-      return name;
-    }
-
+    // Pick a usable name, preferring an official name when one is available.
     function formatName(patient) {
-      var names = Array.isArray(patient.name) ? patient.name : [];
-      var name = names.filter(function (item) { return item.use === "official"; })[0] || names[0];
-      if (!name) return "Name not recorded";
-      if (name.text) return name.text;
-      var given = Array.isArray(name.given) ? name.given.join(" ") : "";
-      return (given + " " + (name.family || "")).trim() || "Name not recorded";
+      const names = (Array.isArray(patient.name) ? patient.name : []).filter(Boolean);
+      const formatted = names.map(name => ({
+        official: name.use === "official",
+        text: cleanText(name.text) || [
+          ...(Array.isArray(name.given) ? name.given : []), name.family
+        ].map(cleanText).filter(Boolean).join(" ")
+      })).filter(name => name.text);
+      return (formatted.find(name => name.official) || formatted[0])?.text || "Name not recorded";
     }
 
-    function formatAge(birthDate) {
-      if (!birthDate) return "age not recorded";
-      var parts = birthDate.split("-");
-      var year = Number(parts[0]);
-      var month = Number(parts[1] || 1) - 1;
-      var day = Number(parts[2] || 1);
-      var today = new Date();
-      var age = today.getFullYear() - year;
-      if (today.getMonth() < month || (today.getMonth() === month && today.getDate() < day)) age -= 1;
-      return age + " years";
+    // Ignore non-text fields and trim whitespace before displaying FHIR text.
+    function cleanText(value) {
+      return typeof value === "string" ? value.trim() : "";
     }
 
-    function base64url(value) {
-      var bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
-      var binary = "";
-      bytes.forEach(function (byte) { binary += String.fromCharCode(byte); });
-      return btoa(binary).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+    // Match LOINC codes regardless of their position in the coding list.
+    function hasCode(item, code) {
+      return (item?.code?.coding || []).some(coding =>
+        coding?.system === "http://loinc.org" && coding.code === code
+      );
     }
 
-    function showError(error) {
-      var node = document.getElementById("error");
-      node.hidden = false;
-      node.textContent = (error && error.message) || String(error);
+    // Use the effective timestamp first and fall back to when the result was issued.
+    function observationTime(observation) {
+      for (const value of [observation.effectiveDateTime, observation.issued]) {
+        const time = Date.parse(value);
+        if (Number.isFinite(time)) return time;
+      }
+      return -Infinity;
+    }
+
+    // Format the numeric measurement with its recorded unit and source date.
+    function measurement(item, source = item) {
+      const quantity = item?.valueQuantity;
+      if (!Number.isFinite(quantity?.value)) return null;
+      const unit = cleanText(quantity.unit) || cleanText(quantity.code);
+      const time = observationTime(source);
+      const date = Number.isFinite(time) ? new Date(time).toISOString().slice(0, 10) : "";
+      return [quantity.value, unit].filter(part => part !== "").join(" ") + (date ? " (" + date + ")" : "");
+    }
+
+    // Find the latest observation per code and prefer the latest BP panel's components.
+    function latestMeasurements(observations) {
+      const latest = {};
+      const codes = [...Object.keys(labels), systolicCode, diastolicCode];
+      for (const observation of observations) {
+        if (observation?.resourceType !== "Observation" || ["entered-in-error", "cancelled"].includes(observation.status)) continue;
+        for (const code of codes) {
+          if (hasCode(observation, code) && (!latest[code] || observationTime(observation) > observationTime(latest[code]))) {
+            latest[code] = observation;
+          }
+        }
+      }
+
+      const panel = latest["85354-9"];
+      // Use a standalone result if the panel lacks that component's value.
+      const pressure = code => measurement((panel?.component || []).find(item => hasCode(item, code)), panel)
+        || measurement(latest[code]);
+      const systolic = pressure(systolicCode);
+      const diastolic = pressure(diastolicCode);
+      return {
+        "8302-2": measurement(latest["8302-2"]),
+        "85354-9": systolic || diastolic
+          ? "Systolic " + (systolic || missing) + " · Diastolic " + (diastolic || missing)
+          : missing,
+        "2085-9": measurement(latest["2085-9"]),
+        "13457-7": measurement(latest["13457-7"])
+      };
+    }
+
+    // Use the same selected rows for the preview and for sharing.
+    function renderSelection() {
+      for (const input of choices) {
+        input.closest("label").querySelector(".selection").textContent = input.checked ? "Included" : "Excluded";
+      }
+      const rows = choices.filter(input => input.checked).map(input => ({
+        label: labels[input.value],
+        value: readState === "loading" ? "Loading…" :
+          readState === "failed" ? "Unavailable" : measurements[input.value] || missing
+      }));
+      snapshot = { title: "International Patient Summary", patient: identity, observations: rows };
+      elements["preview-empty"].hidden = rows.length > 0;
+      elements["preview-results"].replaceChildren(...rows.map(row => {
+        const entry = document.createElement("div");
+        const term = document.createElement("dt");
+        const detail = document.createElement("dd");
+        term.textContent = row.label;
+        detail.textContent = row.value;
+        entry.append(term, detail);
+        return entry;
+      }));
+
+      elements.share.disabled = !rows.length || readState !== "ready";
+      elements["share-reason"].textContent = !rows.length ? "Select at least one measurement to make a SHEL." :
+        readState === "loading" ? "Sharing is available when measurements finish loading." :
+        readState === "failed" ? "Sharing is unavailable until measurements can be loaded." : "";
+      clearShareOutput();
+    }
+
+    // Remove the previous link and QR whenever the preview changes.
+    function clearShareOutput() {
+      elements.output.hidden = true;
+      elements["share-link"].value = "";
+      elements.qr.replaceChildren();
+      elements["share-status"].textContent = "";
+    }
+
+    // Encode the visible summary locally for this demo. A real SHL host would
+    // serve a manifest and encrypted files, with the manifest URL and key in the link.
+    function makeHealthLink() {
+      if (elements.share.disabled) return;
+      clearShareOutput();
+
+      try {
+        const bytes = new TextEncoder().encode(JSON.stringify({ demo: true, ...snapshot }));
+        const binary = Array.from(bytes, byte => String.fromCharCode(byte)).join("");
+        const encoded = btoa(binary).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+        const link = "shlink:/" + encoded;
+        new QRCode(elements.qr, { text: link, width: 256, height: 256, correctLevel: QRCode.CorrectLevel.L });
+        elements["share-link"].value = link;
+        elements.output.hidden = false;
+        elements["share-status"].textContent = "Demo link ready.";
+      } catch {
+        clearShareOutput();
+        elements["share-status"].textContent = "We couldn't make the demo QR code. Try again.";
+      }
+    }
+
+    // Copy the current link, or select it for manual copying if clipboard access fails.
+    async function copyHealthLink() {
+      const field = elements["share-link"];
+      const link = field.value;
+      try {
+        await navigator.clipboard.writeText(link);
+        if (field.value === link) elements["share-status"].textContent = "Link copied.";
+      } catch {
+        if (field.value !== link) return;
+        field.focus();
+        field.select();
+        elements["share-status"].textContent = "Copy the selected link using your device's copy command.";
+      }
     }
   </script>
 </body>
